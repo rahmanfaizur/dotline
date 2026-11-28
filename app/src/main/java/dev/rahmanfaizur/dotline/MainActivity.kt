@@ -1,5 +1,7 @@
 package dev.rahmanfaizur.dotline
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.rememberUpdatedState
 import dev.rahmanfaizur.dotline.ui.LocalPaused
 import dev.rahmanfaizur.dotline.ui.home.FocusPause
@@ -691,6 +693,12 @@ private fun Launcher(
             )
         }
         BackHandler(enabled = menuFor != null) { closeMenu() }
+
+        // A light buzz when a long-press menu, edit mode or Focus's pause appears.
+        val haptics = LocalHapticFeedback.current
+        LaunchedEffect(tileMenu != null) { if (tileMenu != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+        LaunchedEffect(editingHome) { if (editingHome) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+        LaunchedEffect(focusPause != null) { if (focusPause != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
         // Focus mode's ten-second pause before a paused app opens.
         AnimatedVisibility(visible = focusPause != null, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {

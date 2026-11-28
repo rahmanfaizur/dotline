@@ -343,7 +343,12 @@ fun HomeScreen(
                                     onClickLabel = if (showTime) "Show battery level" else if (canFlip) "Show time left" else null,
                                     onLongClickLabel = "Battery settings",
                                     onLongClick = { onTile(Shortcut.Battery) },
-                                ) { if (canFlip || showTime) showTime = !showTime }
+                                ) {
+                                    if (canFlip || showTime) {
+                                        showTime = !showTime
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                }
                                 .testTag("batteryTile"),
                         ) {
                             val level = Dot.battery(state.battery?.percent, charging)

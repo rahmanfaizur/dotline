@@ -1,5 +1,7 @@
 package dev.rahmanfaizur.dotline.ui.home
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,6 +101,7 @@ fun YouPage(
     val torchFlow = remember(wellbeing) { wellbeing.torch() }
     val torch by torchFlow.collectAsState(false)
     val accent = LocalAccent.current
+    val haptics = LocalHapticFeedback.current
 
     Column(
         modifier
@@ -157,13 +160,13 @@ fun YouPage(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // Focus: tap to switch; long-press any app → Add to Focus.
-                Tile(Modifier.fillMaxWidth().height(if (wellbeing.hasTorch) 83.dp else 176.dp).tileTap(if (focusOn) "Turn Focus off" else "Turn Focus on", onClick = onFocusToggle).testTag("focusTile")) {
+                Tile(Modifier.fillMaxWidth().height(if (wellbeing.hasTorch) 83.dp else 176.dp).tileTap(if (focusOn) "Turn Focus off" else "Turn Focus on") { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onFocusToggle() }.testTag("focusTile")) {
                     Caption("Focus")
                     BasicText(if (focusOn) "ON" else "OFF", style = Dot.dots(26, if (focusOn) accent else Dot.ink))
                     Caption(if (focusCount == 0) "Long-press an app" else "$focusCount app${if (focusCount == 1) "" else "s"}", color = Dot.faint)
                 }
                 if (wellbeing.hasTorch) {
-                    Tile(Modifier.fillMaxWidth().height(83.dp).tileTap(if (torch) "Turn flashlight off" else "Turn flashlight on") { wellbeing.setTorch(!torch) }.testTag("torchTile")) {
+                    Tile(Modifier.fillMaxWidth().height(83.dp).tileTap(if (torch) "Turn flashlight off" else "Turn flashlight on") { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); wellbeing.setTorch(!torch) }.testTag("torchTile")) {
                         Caption("Flashlight")
                         BasicText(if (torch) "ON" else "OFF", style = Dot.dots(26, if (torch) accent else Dot.ink))
                     }
