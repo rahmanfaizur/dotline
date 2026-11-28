@@ -146,6 +146,12 @@ fun TextStyle.inFont(font: TextFont): TextStyle = when (font) {
     TextFont.BoldSerif -> copy(fontFamily = Serif, fontStyle = FontStyle.Normal, fontWeight = FontWeight.Bold)
 }
 
+/**
+ * True while Battery Saver is on: looping animations hold still. Decorative ones (the idle record,
+ * today's pulse) also settle by themselves after a few seconds, so home rarely redraws when idle.
+ */
+val LocalCalm = staticCompositionLocalOf { false }
+
 /** Font chosen in Settings → Look → Font. */
 val LocalTextFont = staticCompositionLocalOf { TextFont.Default }
 

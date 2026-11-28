@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline
 
+import dev.rahmanfaizur.dotline.ui.theme.LocalCalm
 import dev.rahmanfaizur.dotline.ui.menu.TileMenuSpec
 import dev.rahmanfaizur.dotline.ui.menu.TileMenu
 import dev.rahmanfaizur.dotline.ui.home.PlayerKey
@@ -187,7 +188,10 @@ class MainActivity : ComponentActivity() {
         val app = application as DotlineApp
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle(LauncherSettings())
+            val powerSaveFlow = remember(app) { app.system.powerSave() }
+            val calm by powerSaveFlow.collectAsStateWithLifecycle(false)
             CompositionLocalProvider(
+                LocalCalm provides calm,
                 LocalIconLoader provides app.icons,
                 LocalAccent provides Dot.accent(settings.accent),
                 LocalTextFont provides settings.textFont,

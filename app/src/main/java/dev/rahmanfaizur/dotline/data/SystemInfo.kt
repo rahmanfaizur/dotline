@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline.data
 
+import android.os.PowerManager
 import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -73,6 +74,11 @@ class SystemInfo(private val context: Context) {
             return batteryClock.fromRate(now, b.percent)
                 ?: batteryClock.fromCurrent(bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER), current)
         }
+    }
+
+    /** Whether Battery Saver is on, now and whenever it changes. */
+    fun powerSave(): Flow<Boolean> = broadcasts(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) {
+        context.getSystemService(PowerManager::class.java).isPowerSaveMode
     }
 
     /** Trigger time (epoch ms) of the next alarm-clock alarm, or null if none is set. */

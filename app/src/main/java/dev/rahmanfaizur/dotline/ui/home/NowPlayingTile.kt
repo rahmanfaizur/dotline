@@ -1,5 +1,9 @@
 package dev.rahmanfaizur.dotline.ui.home
 
+import dev.rahmanfaizur.dotline.ui.theme.LocalCalm
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -161,7 +165,7 @@ private fun GlowPlayer(np: NowPlaying, art: ImageBitmap?, fraction: Float, seek:
 /** A line that ripples where the song has played; tap or drag it to jump. */
 @Composable
 private fun WaveProgress(fraction: Float, playing: Boolean, seek: (Float) -> Unit, modifier: Modifier) {
-    val phase = if (playing) {
+    val phase = if (playing && !LocalCalm.current) {
         rememberInfiniteTransition(label = "wave").animateFloat(
             0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1_400, easing = LinearEasing), RepeatMode.Restart), label = "phase",
         ).value
@@ -245,7 +249,7 @@ private fun VinylPlayer(np: NowPlaying, art: ImageBitmap?, fraction: Float, a: P
     val accent = LocalAccent.current
     // Keeps its angle when paused and carries on from there.
     var angle by remember { mutableFloatStateOf(0f) }
-    if (np.playing) {
+    if (np.playing && !LocalCalm.current) {
         val turn by rememberInfiniteTransition(label = "spin").animateFloat(
             0f, 360f, infiniteRepeatable(tween(8_000, easing = LinearEasing)), label = "angle",
         )
@@ -358,10 +362,13 @@ private fun Cover(art: ImageBitmap?, size: Dp, shape: Shape, idle: Boolean = fal
 private fun DottedRecord(size: Dp) {
     val accent = LocalAccent.current
     val ink = Dot.ink
-    val spin by rememberInfiniteTransition(label = "idle").animateFloat(
-        0f, 360f, infiniteRepeatable(tween(20_000, easing = LinearEasing)), label = "idleSpin",
-    )
-    Canvas(Modifier.size(size).graphicsLayer { rotationZ = spin }) {
+    // A slow quarter turn when it appears, then it rests (no turning at all while calm).
+    val calm = LocalCalm.current
+    val spin = remember { Animatable(0f) }
+    LaunchedEffect(calm) {
+        if (!calm) spin.animateTo(spin.value + 90f, tween(8_000, easing = FastOutSlowInEasing))
+    }
+    Canvas(Modifier.size(size).graphicsLayer { rotationZ = spin.value }) {
         val c = Offset(this.size.width / 2, this.size.height / 2)
         val dot = (this.size.minDimension / 32f).coerceAtLeast(1.5f)
         listOf(0.92f to 22, 0.68f to 16, 0.44f to 10).forEachIndexed { ring, (rf, n) ->

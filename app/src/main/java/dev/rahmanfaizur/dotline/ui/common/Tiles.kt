@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline.ui.common
 
+import dev.rahmanfaizur.dotline.ui.theme.LocalCalm
 import kotlin.math.abs
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.drawBehind
@@ -77,7 +78,7 @@ fun AccentDot(color: Color, size: Dp = 7.dp) {
 @Composable
 fun DotBar(filled: Int, lit: Color, modifier: Modifier = Modifier, dot: Dp = 7.dp, charging: Boolean = false) {
     // While charging, a slow wave of light runs from the last lit dot to the end, over and over.
-    val wave = if (charging && filled < 10) {
+    val wave = if (charging && filled < 10 && !LocalCalm.current) {
         val t = rememberInfiniteTransition(label = "chargeWave")
         t.animateFloat(
             initialValue = filled - 1.5f, targetValue = 11.5f,

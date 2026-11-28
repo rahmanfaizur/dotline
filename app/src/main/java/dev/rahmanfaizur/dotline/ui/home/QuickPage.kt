@@ -1,5 +1,8 @@
 package dev.rahmanfaizur.dotline.ui.home
 
+import dev.rahmanfaizur.dotline.ui.theme.LocalCalm
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import dev.rahmanfaizur.dotline.ui.common.TileShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.combinedClickable
@@ -214,10 +217,17 @@ private fun CalendarTile(modifier: Modifier) {
     val grid = remember(today, locale) {
         MonthGrid.of(YearMonth.from(today), today, weekFields.firstDayOfWeek)
     }
-    val pulse by rememberInfiniteTransition(label = "today").animateFloat(
-        initialValue = 0.25f, targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "todayPulse",
-    )
+    // Today's ring breathes three times when the page appears, then holds (or holds at once while calm).
+    val calm = LocalCalm.current
+    val pulseAnim = remember { Animatable(0.9f) }
+    LaunchedEffect(today, calm) {
+        if (calm) { pulseAnim.snapTo(0.9f); return@LaunchedEffect }
+        repeat(3) {
+            pulseAnim.animateTo(0.25f, tween(700))
+            pulseAnim.animateTo(0.9f, tween(700))
+        }
+    }
+    val pulse = pulseAnim.value
     fun weekend(day: Int) = today.withDayOfMonth(day).dayOfWeek.let { it == DayOfWeek.SATURDAY || it == DayOfWeek.SUNDAY }
 
     Tile(modifier.testTag("calendarTile")) {
