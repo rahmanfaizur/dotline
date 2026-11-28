@@ -74,6 +74,8 @@ class DotlineApp : Application() {
     val notifications = NotificationHub()
     lateinit var audio: AudioOutput
         private set
+    /** Screen time, steps and the flashlight for the page right of home. */
+    val wellbeing by lazy { dev.rahmanfaizur.dotline.data.Wellbeing(this) }
     lateinit var playerCard: PlayerCard
         private set
 

@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline.ui
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,9 @@ val LocalIconTint = staticCompositionLocalOf { 0 }
 /** Packages whose icons show a notification dot right now (empty unless the user turned dots on). */
 val LocalDots = compositionLocalOf<Set<String>> { emptySet() }
 
+/** Packages Focus mode is slowing down right now: their icons fade (empty while Focus is off). */
+val LocalPaused = compositionLocalOf<Set<String>> { emptySet() }
+
 /** The app's real icon, clipped to [shape] (round by default). */
 @Composable
 fun AppIcon(app: AppEntry, size: Dp, modifier: Modifier = Modifier, shape: Shape = LocalIconShape.current) {
@@ -44,7 +48,8 @@ fun AppIcon(app: AppEntry, size: Dp, modifier: Modifier = Modifier, shape: Shape
         value = loader.load(app, px, tint)
     }
     val dot = app.component.packageName in LocalDots.current
-    Box(modifier.size(size)) {
+    val paused = app.component.packageName in LocalPaused.current
+    Box(modifier.size(size).then(if (paused) Modifier.alpha(0.35f) else Modifier)) {
         Box(Modifier.fillMaxSize().clip(shape).background(Dot.SurfaceHigh)) {
             bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize()) }
         }

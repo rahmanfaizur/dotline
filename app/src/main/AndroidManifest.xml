@@ -4,7 +4,8 @@
   phone. Its only permission opens Android's uninstall confirmation.
   scripts/check-permissions.sh verifies this on every build.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Lets "Uninstall" open Android's own confirmation screen. Nothing is removed without it. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -14,9 +15,18 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <!-- Only for the optional player card in the pull-down panel (off by default). Android asks first. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Screen time on the page right of home (Usage access, granted in Android's settings). -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Steps today from the phone's own step sensor. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <!-- Lets LauncherApps list every launchable app (package-visibility rules, Android 11+). -->
     <queries>
+        <!-- Home screens, so screen time doesn't count time spent on any launcher. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

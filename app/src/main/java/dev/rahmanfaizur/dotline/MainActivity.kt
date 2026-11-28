@@ -1,5 +1,9 @@
 package dev.rahmanfaizur.dotline
 
+import androidx.compose.runtime.rememberUpdatedState
+import dev.rahmanfaizur.dotline.ui.LocalPaused
+import dev.rahmanfaizur.dotline.ui.home.FocusPause
+import dev.rahmanfaizur.dotline.ui.home.YouPage
 import dev.rahmanfaizur.dotline.system.LockService
 import dev.rahmanfaizur.dotline.ui.theme.LocalCalm
 import dev.rahmanfaizur.dotline.ui.menu.TileMenuSpec
@@ -128,6 +132,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Physical activity, for steps on the page right of home. The page re-reads when it's back on screen. */
+    private val activityPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private fun askSteps() = activityPermission.launch(android.Manifest.permission.ACTIVITY_RECOGNITION)
+
     private fun pickPhoto(kind: WallpaperKind) {
         photoFor = kind
         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -210,6 +219,7 @@ class MainActivity : ComponentActivity() {
                     comebacks = comebacks,
                     home = HomeRole(isDefaultHome, ::askToBeHome, ::openHomeSettings),
                     pickPhoto = ::pickPhoto,
+                    askSteps = ::askSteps,
                     allowPlayerCard = ::allowPlayerCard,
                     backup = ::saveBackup to ::loadBackup,
                     notificationAccessOnResume = notificationAccess,
@@ -279,6 +289,7 @@ private fun Launcher(
     comebacks: Int,
     home: HomeRole,
     pickPhoto: (WallpaperKind) -> Unit,
+    askSteps: () -> Unit,
     allowPlayerCard: () -> Unit,
     backup: Pair<() -> Unit, () -> Unit>,
     notificationAccessOnResume: Boolean,
@@ -343,9 +354,17 @@ private fun Launcher(
         menuNote = null
     }
 
+    val latestSettings by rememberUpdatedState(settings)
+    var focusPause by remember { mutableStateOf<AppEntry?>(null) }
     val actions = remember(app) {
         AppActions(
             launch = { entry: AppEntry, bounds: android.graphics.Rect? ->
+                val s = latestSettings
+                if (s.focusOn && entry.component.packageName in s.focusApps) {
+                    focus.clearFocus()
+                    focusPause = entry
+                    return@AppActions
+                }
                 // Grow the app out of the tapped icon (no bounds, e.g. Enter in search: plain open).
                 val options = bounds?.let {
                     ActivityOptions.makeClipRevealAnimation(view, it.left, it.top, it.width(), it.height()).toBundle()
@@ -357,13 +376,14 @@ private fun Launcher(
         )
     }
 
-    // Page 0 = quick page (swipe right from home), page 1 = home.
-    val pageCount = if (settings.showQuickPage) 2 else 1
-    val homePage = pageCount - 1
+    // Pages left to right: quick page (swipe right from home), home, then the You page (swipe left).
+    val homePage = if (settings.showQuickPage) 1 else 0
+    val youPage = if (settings.showYouPage) homePage + 1 else -1
+    val pageCount = homePage + 1 + (if (settings.showYouPage) 1 else 0)
     val pager = rememberPagerState(initialPage = homePage) { pageCount }
     var storage by remember { mutableStateOf<StorageState?>(null) }
     LaunchedEffect(pager.currentPage) {
-        if (pager.currentPage != homePage) storage = withContext(Dispatchers.IO) { app.system.storage() }
+        if (pager.currentPage < homePage) storage = withContext(Dispatchers.IO) { app.system.storage() }
     }
 
     // Home button: close everything and return to the home page.
@@ -428,7 +448,7 @@ private fun Launcher(
         }
     }
 
-    CompositionLocalProvider(LocalDots provides dots) {
+    CompositionLocalProvider(LocalDots provides dots, LocalPaused provides if (settings.focusOn) settings.focusApps else emptySet()) {
     WallpaperArea(
         backdrop = backdrop,
         style = settings.tileStyle,
@@ -559,6 +579,15 @@ private fun Launcher(
                         )
                     } else null,
                 )
+            } else if (page == youPage) {
+                YouPage(
+                    wellbeing = app.wellbeing,
+                    appFor = { pkg -> byPackage[pkg] },
+                    focusOn = settings.focusOn,
+                    focusCount = settings.focusApps.count { it in byPackage },
+                    onFocusToggle = { app.appScope.launch { app.settings.setFocusOn(!settings.focusOn) } },
+                    onAskSteps = askSteps,
+                )
             } else {
                 QuickPage(
                     quick = resolve(quickKeys),
@@ -633,6 +662,7 @@ private fun Launcher(
                     hidden = key in settings.hidden,
                     canUninstall = !app.apps.isSystemApp(entry),
                     dot = if (settings.notificationDots) entry.component.packageName in dotApps else null,
+                    focus = entry.component.packageName in settings.focusApps,
                 ),
                 actions = MenuActions(
                     info = { app.apps.openAppInfo(entry); closeMenu() },
@@ -650,12 +680,29 @@ private fun Launcher(
                         app.appScope.launch { app.settings.setDotApps(if (pkg in dotApps) dotApps - pkg else dotApps + pkg) }
                         closeMenu()
                     },
+                    toggleFocus = {
+                        val pkg = entry.component.packageName
+                        app.appScope.launch { app.settings.setFocusApps(if (pkg in settings.focusApps) settings.focusApps - pkg else settings.focusApps + pkg) }
+                        closeMenu()
+                    },
                     dismiss = ::closeMenu,
                 ),
                 note = menuNote,
             )
         }
         BackHandler(enabled = menuFor != null) { closeMenu() }
+
+        // Focus mode's ten-second pause before a paused app opens.
+        AnimatedVisibility(visible = focusPause != null, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
+            focusPause?.let { e ->
+                FocusPause(
+                    app = e,
+                    onOpen = { focusPause = null; app.apps.launch(e, null, null); closeDrawer() },
+                    onCancel = { focusPause = null },
+                )
+            }
+        }
+        BackHandler(enabled = focusPause != null) { focusPause = null }
 
         AnimatedVisibility(visible = tileMenu != null, enter = fadeIn(tween(120)), exit = fadeOut(tween(120))) {
             tileMenu?.let { TileMenu(it, dismiss = { tileMenu = null }) }
@@ -680,6 +727,7 @@ private fun Launcher(
                 features = features,
                 notificationAccess = notificationAccess,
                 dotAppEntries = apps.filter { it.component.packageName in dotApps }.distinctBy { it.component.packageName },
+                focusAppEntries = apps.filter { it.component.packageName in settings.focusApps }.distinctBy { it.component.packageName },
                 isDefaultHome = home.isDefault,
                 lists = SettingsLists(
                     favorites = resolve(favoriteKeys),
@@ -780,6 +828,9 @@ private fun Launcher(
                         runCatching { context.startActivity(i) }
                     },
                     removeDotApp = { e -> app.appScope.launch { store.setDotApps(dotApps - e.component.packageName) } },
+                    removeFocusApp = { e -> app.appScope.launch { store.setFocusApps(settings.focusApps - e.component.packageName) } },
+                    setFocusOn = { on -> app.appScope.launch { store.setFocusOn(on) } },
+                    setShowYouPage = { on -> app.appScope.launch { store.setShowYouPage(on) } },
                     setAsHome = home.ask,
                     changeHome = home.openSettings,
                     close = { settingsOpen = false },

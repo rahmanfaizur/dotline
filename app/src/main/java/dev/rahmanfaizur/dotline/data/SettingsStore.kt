@@ -47,6 +47,12 @@ data class LauncherSettings(
     val showQuickPage: Boolean = true,
     /** The battery health tile on the quick page: off until turned on in Settings (long-press it to remove). */
     val showBatteryHealth: Boolean = false,
+    /** The page right of home: screen time, steps, focus and flashlight. */
+    val showYouPage: Boolean = true,
+    /** Focus mode: the apps in [focusApps] make you pause 10 seconds before opening. */
+    val focusOn: Boolean = false,
+    /** Apps (package names) Focus mode slows down; long-press an app → Add to Focus. */
+    val focusApps: Set<String> = emptySet(),
     val wallpaper: WallpaperKind = WallpaperKind.Black,
     val tileStyle: TileStyle = TileStyle.Smoke,
     val drawerBackground: DrawerBackground = DrawerBackground.Frosted,
@@ -131,6 +137,9 @@ class SettingsStore(context: Context) {
     suspend fun setClock(mode: ClockMode) = store.edit { it[CLOCK] = mode.name }
     suspend fun setShowQuickPage(show: Boolean) = store.edit { it[QUICK_PAGE] = show }
     suspend fun setShowBatteryHealth(show: Boolean) = store.edit { it[BATTERY_HEALTH] = show }
+    suspend fun setShowYouPage(show: Boolean) = store.edit { it[YOU_PAGE] = show }
+    suspend fun setFocusOn(on: Boolean) = store.edit { it[FOCUS_ON] = on }
+    suspend fun setFocusApps(apps: Set<String>) = store.edit { it[FOCUS_APPS] = apps }
     suspend fun setWallpaper(kind: WallpaperKind) = store.edit { it[WALLPAPER] = kind.name }
     /** Back to "never picked" (plain black, phone wallpaper left alone). */
     suspend fun resetWallpaper() = store.edit { it.remove(WALLPAPER) }
@@ -178,6 +187,9 @@ class SettingsStore(context: Context) {
         clock = this[CLOCK]?.let { runCatching { ClockMode.valueOf(it) }.getOrNull() } ?: ClockMode.System,
         showQuickPage = this[QUICK_PAGE] ?: true,
         showBatteryHealth = this[BATTERY_HEALTH] ?: false,
+        showYouPage = this[YOU_PAGE] ?: true,
+        focusOn = this[FOCUS_ON] ?: false,
+        focusApps = this[FOCUS_APPS] ?: emptySet(),
         wallpaper = this[WALLPAPER]?.let { runCatching { WallpaperKind.valueOf(it) }.getOrNull() } ?: WallpaperKind.Black,
         tileStyle = this[TILE_STYLE]?.let { runCatching { TileStyle.valueOf(it) }.getOrNull() } ?: TileStyle.Smoke,
         drawerBackground = this[DRAWER_BG]?.let { runCatching { DrawerBackground.valueOf(it) }.getOrNull() }
@@ -248,6 +260,9 @@ class SettingsStore(context: Context) {
         val CLOCK = stringPreferencesKey("clock")
         val QUICK_PAGE = booleanPreferencesKey("quick_page")
         val BATTERY_HEALTH = booleanPreferencesKey("battery_health")
+        val YOU_PAGE = booleanPreferencesKey("you_page")
+        val FOCUS_ON = booleanPreferencesKey("focus_on")
+        val FOCUS_APPS = stringSetPreferencesKey("focus_apps")
         val WALLPAPER = stringPreferencesKey("wallpaper")
         val TILE_STYLE = stringPreferencesKey("tile_style")
         val DRAWER_BG = stringPreferencesKey("drawer_bg")
@@ -275,12 +290,12 @@ class SettingsStore(context: Context) {
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
 
         // What a backup holds, by type.
-        val BOOL_KEYS = listOf(QUICK_PAGE, BATTERY_HEALTH, NOTIF_DOTS, NOW_PLAYING, SPOTIFY_ONLY, PLAYER_CARD, KEEP_PLAYER, PHONE_WALLPAPER, SWIPE_DOWN, DOUBLE_TAP_LOCK, SMART_SEARCH, COMPACT, FOLDERS_ON)
+        val BOOL_KEYS = listOf(QUICK_PAGE, BATTERY_HEALTH, YOU_PAGE, FOCUS_ON, NOTIF_DOTS, NOW_PLAYING, SPOTIFY_ONLY, PLAYER_CARD, KEEP_PLAYER, PHONE_WALLPAPER, SWIPE_DOWN, DOUBLE_TAP_LOCK, SMART_SEARCH, COMPACT, FOLDERS_ON)
         val INT_KEYS = listOf(ACCENT, HOME_APPS)
         val STRING_KEYS = listOf(
             FAVORITES, DOCK, QUICK, ICON_SHAPE, CLOCK, WALLPAPER, TILE_STYLE, DRAWER_BG, TEXT_TONE, TEXT_FONT,
             PLAYER_STYLE, HOME_ORDER, ICON_STYLE, CLOCK_STYLE, FOLDERS,
         )
-        val SET_KEYS = listOf(HIDDEN, DOT_APPS)
+        val SET_KEYS = listOf(HIDDEN, DOT_APPS, FOCUS_APPS)
     }
 }

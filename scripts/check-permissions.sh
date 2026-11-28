@@ -19,6 +19,10 @@ ALLOWED=(
   "android.permission.POST_NOTIFICATIONS"
   # Swipe down on home pulls down the notification panel; it can only open the panel.
   "android.permission.EXPAND_STATUS_BAR"
+  # Screen time on the page right of home; only works once the user allows Usage access in Android's settings.
+  "android.permission.PACKAGE_USAGE_STATS"
+  # Steps today from the phone's own step sensor; Android asks first, and the count stays on the phone.
+  "android.permission.ACTIVITY_RECOGNITION"
   "dev.rahmanfaizur.dotline.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
   "dev.rahmanfaizur.dotline.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 )

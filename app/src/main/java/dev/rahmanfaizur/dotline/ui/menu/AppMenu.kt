@@ -39,6 +39,8 @@ class MenuTarget(
     val canUninstall: Boolean,
     /** Null while notification dots are off, so the option isn't shown. */
     val dot: Boolean? = null,
+    /** Whether Focus mode slows this app down. */
+    val focus: Boolean = false,
 )
 
 class MenuActions(
@@ -49,6 +51,7 @@ class MenuActions(
     val toggleHidden: () -> Unit,
     val uninstall: () -> Unit,
     val toggleDot: () -> Unit = {},
+    val toggleFocus: () -> Unit = {},
     val dismiss: () -> Unit,
 )
 
@@ -88,6 +91,7 @@ fun AppMenu(target: MenuTarget, actions: MenuActions, note: String?, modifier: M
             Item(if (target.inQuick) "Remove from quick open" else "Add to quick open", actions.toggleQuick)
             Item(if (target.hidden) "Show in all apps" else "Hide from all apps", actions.toggleHidden)
             target.dot?.let { on -> Item(if (on) "Turn off notification dot" else "Show notification dot", actions.toggleDot) }
+            Item(if (target.focus) "Remove from Focus" else "Add to Focus", actions.toggleFocus)
             if (target.canUninstall) Item("Uninstall", actions.uninstall, color = accent)
         }
     }

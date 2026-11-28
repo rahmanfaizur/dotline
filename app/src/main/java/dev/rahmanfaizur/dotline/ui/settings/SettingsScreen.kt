@@ -133,6 +133,9 @@ class SettingsActions(
     val saveBackup: () -> Unit = {},
     val loadBackup: () -> Unit = {},
     val removeDotApp: (AppEntry) -> Unit,
+    val removeFocusApp: (AppEntry) -> Unit = {},
+    val setFocusOn: (Boolean) -> Unit = {},
+    val setShowYouPage: (Boolean) -> Unit = {},
     val setAsHome: () -> Unit,
     val changeHome: () -> Unit,
     val close: () -> Unit,
@@ -159,6 +162,7 @@ fun SettingsScreen(
     features: Map<Feature, Boolean> = emptyMap(),
     notificationAccess: Boolean = false,
     dotAppEntries: List<AppEntry> = emptyList(),
+    focusAppEntries: List<AppEntry> = emptyList(),
     lockThumbnail: suspend (WallpaperKind, Int, Int) -> Bitmap? = { _, _, _ -> null },
 ) {
     val accent = LocalAccent.current
@@ -278,6 +282,22 @@ fun SettingsScreen(
                         SwitchRow("Answer sums (12*8) and find phone settings (wifi, battery)", settings.smartSearch, accent, "toggle:smartSearch") {
                             actions.setSmartSearch(!settings.smartSearch)
                         }
+                    }
+                    Section("Page right of home") {
+                        SwitchRow("Swipe left for screen time, steps, Focus and flashlight", settings.showYouPage, accent, "toggle:youPage") {
+                            actions.setShowYouPage(!settings.showYouPage)
+                        }
+                    }
+                    Section("Focus") {
+                        SwitchRow("Focus on: the apps below make you pause 10 seconds first", settings.focusOn, accent, "toggle:focus") {
+                            actions.setFocusOn(!settings.focusOn)
+                        }
+                        if (focusAppEntries.isEmpty()) {
+                            BasicText("No apps chosen.", style = Dot.label.copy(color = Dot.Muted))
+                        } else {
+                            focusAppEntries.forEach { app -> AppRow(app, "Remove", actions.removeFocusApp) }
+                        }
+                        BasicText("Long-press any app → Add to Focus.", style = Dot.label.copy(color = Dot.Muted))
                     }
                     Section("Quick page") {
                         SwitchRow("Swipe right for calendar, storage and RAM", settings.showQuickPage, accent, "toggle:quickPage") {
