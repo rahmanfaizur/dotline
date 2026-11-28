@@ -124,6 +124,9 @@ class SettingsActions(
     val setSwipeDownNotifications: (Boolean) -> Unit = {},
     val setDoubleTapLock: (Boolean) -> Unit = {},
     val setDotlinePanel: (Boolean) -> Unit = {},
+    val setGlance: (Boolean) -> Unit = {},
+    val openOverlaySettings: () -> Unit = {},
+    val setLiveLockWallpaper: (Boolean) -> Unit = {},
     val openLockSettings: () -> Unit = {},
     val setSmartSearch: (Boolean) -> Unit = {},
     val setIconStyle: (dev.rahmanfaizur.dotline.data.IconStyle) -> Unit = {},
@@ -365,6 +368,25 @@ fun SettingsScreen(
                             style = Dot.label.copy(color = Dot.Muted),
                             modifier = Modifier.testTag("lockNote"),
                         )
+                    }
+                    Section("Lock screen glance") {
+                        SwitchRow("When you wake the phone, show Dotline's clock, battery, notifications and music over the lock screen", settings.glance, accent, "toggle:glance") {
+                            actions.setGlance(!settings.glance)
+                        }
+                        if (settings.glance && !android.provider.Settings.canDrawOverlays(androidx.compose.ui.platform.LocalContext.current)) {
+                            SettingRow("Android needs \"Display over other apps\" for Dotline to show it.") {
+                                Chip("Allow", selected = true, accent = accent, tag = "allowOverlay", onClick = actions.openOverlaySettings)
+                            }
+                        }
+                        BasicText(
+                            "Swipe up or unlock as usual: it can't unlock anything, and it steps aside for alarms and calls. A silent notification shows while it's on.",
+                            style = Dot.label.copy(color = Dot.Muted),
+                        )
+                    }
+                    Section("Live dot lock wallpaper") {
+                        SwitchRow("Draw the date, battery and steps on the lock wallpaper, updated about every 30 minutes", settings.liveLockWallpaper, accent, "toggle:liveLock") {
+                            actions.setLiveLockWallpaper(!settings.liveLockWallpaper)
+                        }
                     }
                     Section("Night clock") {
                         SettingRow("The dot clock, full screen. Shows over the lock screen like an alarm; tap to close.") {

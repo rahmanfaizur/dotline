@@ -23,6 +23,11 @@ ALLOWED=(
   "android.permission.PACKAGE_USAGE_STATS"
   # Steps today from the phone's own step sensor; Android asks first, and the count stays on the phone.
   "android.permission.ACTIVITY_RECOGNITION"
+  # Lock screen glance (off by default): keeps a small service running to notice the screen turning on...
+  "android.permission.FOREGROUND_SERVICE"
+  "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+  # ...and shows the glance over the lock screen; the user allows it in Android's settings.
+  "android.permission.SYSTEM_ALERT_WINDOW"
   "dev.rahmanfaizur.dotline.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
   "dev.rahmanfaizur.dotline.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 )

@@ -103,15 +103,32 @@ class Wallpapers(context: Context) {
      * Sets the lock-screen wallpaper to the lock variant of [kind] (or plain black).
      * Uses the "set wallpaper" permission, which can only change the picture, never read it.
      */
-    suspend fun setLockScreen(kind: WallpaperKind, accent: Int, w: Int, h: Int): Boolean = withContext(Dispatchers.Default) {
+    suspend fun setLockScreen(kind: WallpaperKind, accent: Int, w: Int, h: Int, overlay: ((Bitmap) -> Unit)? = null): Boolean = withContext(Dispatchers.Default) {
         runCatching {
             val photo = if (kind == WallpaperKind.Photo || kind == WallpaperKind.Halftone) loadPhoto() else null
-            val bmp = WallpaperArt.render(kind, w, h, accent, lock = true, photo = photo)
-                ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLACK) }
+            val bmp = (WallpaperArt.render(kind, w, h, accent, lock = true, photo = photo)
+                ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLACK) })
+                .let { if (overlay != null && !it.isMutable) it.copy(Bitmap.Config.ARGB_8888, true) else it }
+            overlay?.invoke(bmp)
             photo?.recycle()
             WallpaperManager.getInstance(app).setBitmap(bmp, null, true, WallpaperManager.FLAG_LOCK)
             bmp.recycle()
         }.isSuccess
+    }
+
+    /** Same as above at the full screen size (for the live dot lock wallpaper). */
+    suspend fun setLockScreen(kind: WallpaperKind, accent: Int, overlay: (Bitmap) -> Unit): Boolean {
+        val (w, h) = screenSize()
+        return setLockScreen(kind, accent, w, h, overlay)
+    }
+
+    private fun screenSize(): Pair<Int, Int> {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val b = app.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
+            return b.width() to b.height()
+        }
+        val m = app.resources.displayMetrics
+        return m.widthPixels to m.heightPixels
     }
 
     private val prefs = app.getSharedPreferences("wallpapers", Context.MODE_PRIVATE)

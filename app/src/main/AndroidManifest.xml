@@ -19,6 +19,11 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- Steps today from the phone's own step sensor. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Lock screen glance (off by default): a small service notices the screen turning on, and
+         "Display over other apps" lets it show the glance over the lock screen. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Lets LauncherApps list every launchable app (package-visibility rules, Android 11+). -->
     <queries>
@@ -126,6 +131,30 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Tiles for the phone's pull-down panel. Only the system can bind them; no permission is requested. -->
+        <!-- Lock screen glance: shown over the lock screen when the phone wakes; never unlocks. -->
+        <activity
+            android:name=".lock.GlanceActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity="dev.rahmanfaizur.dotline.glance"
+            android:theme="@style/Theme.Dotline" />
+
+        <service
+            android:name=".lock.GlanceService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the launcher's lock screen glance when the screen turns on" />
+        </service>
+
+        <!-- Live dot lock wallpaper: redraws the lock wallpaper about every 30 minutes. -->
+        <receiver
+            android:name=".lock.LiveLockWallpaper"
+            android:exported="false" />
+
         <!-- Double-tap home to lock. Can't read the screen; it only locks. -->
         <service
             android:name=".system.LockService"

@@ -850,6 +850,12 @@ private fun Launcher(
                     setPhoneWallpaper = { on -> app.appScope.launch { store.setPhoneWallpaper(on) } },
                     setSwipeDownNotifications = { on -> app.appScope.launch { store.setSwipeDownNotifications(on) } },
                     setDotlinePanel = { on -> app.appScope.launch { store.setDotlinePanel(on) } },
+                    setGlance = { on ->
+                        app.appScope.launch { store.setGlance(on) }
+                        if (on && !android.provider.Settings.canDrawOverlays(context)) dev.rahmanfaizur.dotline.lock.GlanceService.openOverlaySettings(context)
+                    },
+                    openOverlaySettings = { dev.rahmanfaizur.dotline.lock.GlanceService.openOverlaySettings(context) },
+                    setLiveLockWallpaper = { on -> app.appScope.launch { store.setLiveLockWallpaper(on) } },
                     setDoubleTapLock = { on ->
                         app.appScope.launch { store.setDoubleTapLock(on) }
                         if (on && !LockService.running) LockService.openSettings(context)

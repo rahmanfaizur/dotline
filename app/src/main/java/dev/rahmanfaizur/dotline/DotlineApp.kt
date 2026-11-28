@@ -90,6 +90,13 @@ class DotlineApp : Application() {
         features = Features(this)
         audio = AudioOutput(this)
         playerCard = PlayerCard(this)
+        // The lock screen glance service and the live lock wallpaper follow their switches.
+        appScope.launch {
+            settings.settings.map { it.glance }.distinctUntilChanged().collect { dev.rahmanfaizur.dotline.lock.GlanceService.sync(this@DotlineApp, it) }
+        }
+        appScope.launch {
+            settings.settings.map { it.liveLockWallpaper }.distinctUntilChanged().collect { dev.rahmanfaizur.dotline.lock.LiveLockWallpaper.sync(this@DotlineApp, it) }
+        }
         // Icons follow the chosen icon pack (read once per change).
         appScope.launch {
             settings.settings.map { it.iconPack }.distinctUntilChanged().collect { icons.usePack(it) }
