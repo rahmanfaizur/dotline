@@ -80,6 +80,8 @@ data class LauncherSettings(
     val swipeDownNotifications: Boolean = true,
     /** Double-tap empty space on home to lock the phone (needs Dotline's accessibility switch). */
     val doubleTapLock: Boolean = false,
+    /** Swipe down opens Dotline's own notification panel (needs notification access) instead of Android's. */
+    val dotlinePanel: Boolean = true,
     /** Search also answers sums and offers phone settings. */
     val smartSearch: Boolean = true,
     val iconStyle: IconStyle = IconStyle.Original,
@@ -166,6 +168,7 @@ class SettingsStore(context: Context) {
     suspend fun setSmartSearch(on: Boolean) = store.edit { it[SMART_SEARCH] = on }
     suspend fun setSwipeDownNotifications(on: Boolean) = store.edit { it[SWIPE_DOWN] = on }
     suspend fun setDoubleTapLock(on: Boolean) = store.edit { it[DOUBLE_TAP_LOCK] = on }
+    suspend fun setDotlinePanel(on: Boolean) = store.edit { it[DOTLINE_PANEL] = on }
     suspend fun setPhoneWallpaper(on: Boolean) = store.edit { it[PHONE_WALLPAPER] = on }
     suspend fun setHomeOrder(order: List<HomeBlock>) = store.edit { it[HOME_ORDER] = order.joinToString(",") { b -> b.name } }
     suspend fun setDotApps(apps: Set<String>) = store.edit { it[DOT_APPS] = apps }
@@ -209,6 +212,7 @@ class SettingsStore(context: Context) {
         wallpaperChosen = this[WALLPAPER] != null,
         swipeDownNotifications = this[SWIPE_DOWN] ?: true,
         doubleTapLock = this[DOUBLE_TAP_LOCK] ?: false,
+        dotlinePanel = this[DOTLINE_PANEL] ?: true,
         smartSearch = this[SMART_SEARCH] ?: true,
         homeApps = (this[HOME_APPS] ?: 4).takeIf { it in listOf(4, 6, 8) } ?: 4,
         compact = this[COMPACT] ?: false,
@@ -283,6 +287,7 @@ class SettingsStore(context: Context) {
         val PHONE_WALLPAPER = booleanPreferencesKey("phone_wallpaper")
         val SWIPE_DOWN = booleanPreferencesKey("swipe_down_notifications")
         val DOUBLE_TAP_LOCK = booleanPreferencesKey("double_tap_lock")
+        val DOTLINE_PANEL = booleanPreferencesKey("dotline_panel")
         val SMART_SEARCH = booleanPreferencesKey("smart_search")
         val ICON_STYLE = stringPreferencesKey("icon_style")
         val ICON_PACK = stringPreferencesKey("icon_pack")
@@ -295,7 +300,7 @@ class SettingsStore(context: Context) {
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
 
         // What a backup holds, by type.
-        val BOOL_KEYS = listOf(QUICK_PAGE, BATTERY_HEALTH, YOU_PAGE, FOCUS_ON, NOTIF_DOTS, NOW_PLAYING, SPOTIFY_ONLY, PLAYER_CARD, KEEP_PLAYER, PHONE_WALLPAPER, SWIPE_DOWN, DOUBLE_TAP_LOCK, SMART_SEARCH, COMPACT, FOLDERS_ON)
+        val BOOL_KEYS = listOf(QUICK_PAGE, BATTERY_HEALTH, YOU_PAGE, FOCUS_ON, NOTIF_DOTS, NOW_PLAYING, SPOTIFY_ONLY, PLAYER_CARD, KEEP_PLAYER, PHONE_WALLPAPER, SWIPE_DOWN, DOUBLE_TAP_LOCK, DOTLINE_PANEL, SMART_SEARCH, COMPACT, FOLDERS_ON)
         val INT_KEYS = listOf(ACCENT, HOME_APPS)
         val STRING_KEYS = listOf(
             FAVORITES, DOCK, QUICK, ICON_SHAPE, CLOCK, WALLPAPER, TILE_STYLE, DRAWER_BG, TEXT_TONE, TEXT_FONT,

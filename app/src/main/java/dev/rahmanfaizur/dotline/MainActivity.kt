@@ -1,5 +1,9 @@
 package dev.rahmanfaizur.dotline
 
+import androidx.compose.runtime.DisposableEffect
+import dev.rahmanfaizur.dotline.data.Panels
+import dev.rahmanfaizur.dotline.ui.panel.PanelToggle
+import dev.rahmanfaizur.dotline.ui.panel.NotificationPanel
 import dev.rahmanfaizur.dotline.ui.LocalIconPack
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -338,6 +342,7 @@ private fun Launcher(
     var query by rememberSaveable { mutableStateOf("") }
     var menuFor by remember { mutableStateOf<AppEntry?>(null) }
     var tileMenu by remember { mutableStateOf<TileMenuSpec?>(null) }
+    var panelOpen by remember { mutableStateOf(false) }
     var menuNote by remember { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var lockNote by remember { mutableStateOf<String?>(null) }
@@ -498,7 +503,9 @@ private fun Launcher(
                     },
                     onOpenSettings = { settingsOpen = true },
                     onTile = { app.shortcuts.open(it) },
-                    onSwipeDown = if (settings.swipeDownNotifications) ({ StatusBar.expandNotifications(context) }) else null,
+                    onSwipeDown = if (!settings.swipeDownNotifications) null else ({
+                        if (settings.dotlinePanel && notificationAccess) panelOpen = true else StatusBar.expandNotifications(context)
+                    }),
                     // Locks through Dotline's accessibility switch; if that's off, opens where to turn it on.
                     onDoubleTap = if (settings.doubleTapLock) ({ if (!LockService.lock()) LockService.openSettings(context) }) else null,
                     clockStyle = settings.clockStyle,
@@ -703,6 +710,43 @@ private fun Launcher(
         LaunchedEffect(editingHome) { if (editingHome) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
         LaunchedEffect(focusPause != null) { if (focusPause != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
+        // Dotline's own pull-down. The listener reads notifications only while this is open.
+        DisposableEffect(panelOpen) {
+            app.notifications.panelOpen = panelOpen
+            onDispose { app.notifications.panelOpen = false }
+        }
+        LaunchedEffect(homePresses, comebacks) { panelOpen = false }
+        val panelItems by app.notifications.items.collectAsStateWithLifecycle()
+        val torchFlow = remember(app) { app.wellbeing.torch() }
+        val torchOn by torchFlow.collectAsStateWithLifecycle(false)
+        AnimatedVisibility(
+            visible = panelOpen,
+            enter = slideInVertically(tween(220)) { -it / 3 } + fadeIn(tween(160)),
+            exit = slideOutVertically(tween(180)) { -it / 3 } + fadeOut(tween(140)),
+        ) {
+            NotificationPanel(
+                items = panelItems,
+                appFor = { pkg -> byPackage[pkg] },
+                toggles = listOfNotNull(
+                    if (app.wellbeing.hasTorch) PanelToggle("Torch", "✦", torchOn) { app.wellbeing.setTorch(!torchOn) } else null,
+                    PanelToggle("Focus", "◐", settings.focusOn) { app.appScope.launch { app.settings.setFocusOn(!settings.focusOn) } },
+                    PanelToggle("Wi‑Fi", "◠", false) { Panels.wifi(context) },
+                    PanelToggle("Bluetooth", "ᛒ", false) { Panels.bluetooth(context) },
+                    PanelToggle("More", "▾", false) { panelOpen = false; StatusBar.expandNotifications(context) },
+                ),
+                onOpen = { n ->
+                    panelOpen = false
+                    Panels.open(context, n.open)
+                    if (n.autoCancel) DotlineNotifications.instance?.dismiss(n.key)
+                },
+                onDismiss = { n -> DotlineNotifications.instance?.dismiss(n.key) },
+                onClearAll = { DotlineNotifications.instance?.dismissAll() },
+                onSystemPanel = { panelOpen = false; StatusBar.expandNotifications(context) },
+                onClose = { panelOpen = false },
+            )
+        }
+        BackHandler(enabled = panelOpen) { panelOpen = false }
+
         // Focus mode's ten-second pause before a paused app opens.
         AnimatedVisibility(visible = focusPause != null, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
             focusPause?.let { e ->
@@ -805,6 +849,7 @@ private fun Launcher(
                     setSpotifyOnly = { only -> app.appScope.launch { store.setSpotifyOnly(only) } },
                     setPhoneWallpaper = { on -> app.appScope.launch { store.setPhoneWallpaper(on) } },
                     setSwipeDownNotifications = { on -> app.appScope.launch { store.setSwipeDownNotifications(on) } },
+                    setDotlinePanel = { on -> app.appScope.launch { store.setDotlinePanel(on) } },
                     setDoubleTapLock = { on ->
                         app.appScope.launch { store.setDoubleTapLock(on) }
                         if (on && !LockService.running) LockService.openSettings(context)

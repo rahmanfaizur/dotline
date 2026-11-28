@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline.notify
 
+import android.app.PendingIntent
 import android.graphics.Bitmap
 import android.media.session.MediaController
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,9 +53,23 @@ class NowPlaying(
     }
 }
 
+/** One notification, as Dotline's panel shows it. Only ever held in memory while the panel is open. */
+data class NotifItem(
+    val key: String,
+    val packageName: String,
+    val title: String,
+    val text: String,
+    val postTime: Long,
+    val open: PendingIntent?,
+    val clearable: Boolean,
+    /** Opening it removes it (most messages work this way). */
+    val autoCancel: Boolean = false,
+)
+
 /**
- * The only things Dotline keeps from notifications: which apps have one right now, and the
- * track that's playing (and the last one, in memory). Never the text of a notification, and nothing is written to disk.
+ * What Dotline keeps from notifications: which apps have one right now, and the track that's
+ * playing (and the last one). Notification text is read only while Dotline's own panel is open,
+ * held in memory and dropped when it closes. Nothing is written to disk.
  */
 class NotificationHub {
     internal val _active = MutableStateFlow<Set<String>>(emptySet())
@@ -73,6 +88,17 @@ class NotificationHub {
 
     /** Set by the app from Settings; when false the listener ignores everything. */
     @Volatile var wanted: Boolean = false
+
+    internal val _items = MutableStateFlow<List<NotifItem>>(emptyList())
+    /** Notifications for Dotline's panel; empty unless the panel is open. */
+    val items: StateFlow<List<NotifItem>> = _items
+
+    /** True only while Dotline's panel is on screen: the listener then reads notifications for it. */
+    @Volatile var panelOpen: Boolean = false
+        set(value) {
+            field = value
+            if (value) DotlineNotifications.instance?.refreshPanel() else _items.value = emptyList()
+        }
 
     fun clear() {
         _active.value = emptySet()

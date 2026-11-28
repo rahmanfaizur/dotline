@@ -123,6 +123,7 @@ class SettingsActions(
     val setPhoneWallpaper: (Boolean) -> Unit = {},
     val setSwipeDownNotifications: (Boolean) -> Unit = {},
     val setDoubleTapLock: (Boolean) -> Unit = {},
+    val setDotlinePanel: (Boolean) -> Unit = {},
     val openLockSettings: () -> Unit = {},
     val setSmartSearch: (Boolean) -> Unit = {},
     val setIconStyle: (dev.rahmanfaizur.dotline.data.IconStyle) -> Unit = {},
@@ -271,6 +272,14 @@ fun SettingsScreen(
                     Section("Gestures") {
                         SwitchRow("Swipe down on home for notifications", settings.swipeDownNotifications, accent, "toggle:swipeDown") {
                             actions.setSwipeDownNotifications(!settings.swipeDownNotifications)
+                        }
+                        if (settings.swipeDownNotifications) {
+                            SwitchRow("Swipe down shows Dotline's panel (pull again for Android's)", settings.dotlinePanel, accent, "toggle:dotlinePanel") {
+                                actions.setDotlinePanel(!settings.dotlinePanel)
+                            }
+                            if (settings.dotlinePanel && !notificationAccess) {
+                                BasicText("Needs notification access (Settings → Notifications); until then swipe down opens Android's panel.", style = Dot.label.copy(color = Dot.Muted))
+                            }
                         }
                         SwitchRow("Double-tap empty space to lock the phone", settings.doubleTapLock, accent, "toggle:doubleTapLock") {
                             actions.setDoubleTapLock(!settings.doubleTapLock)

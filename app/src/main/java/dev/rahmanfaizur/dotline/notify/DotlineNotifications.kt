@@ -11,9 +11,9 @@ import android.service.notification.StatusBarNotification
 import dev.rahmanfaizur.dotline.DotlineApp
 
 /**
- * Android's notification access, used for two things only: dots on chosen app icons and the
- * Now playing tile. It works only after you allow it in Android's settings, does nothing while
- * both are switched off in Dotline, and keeps no notification text.
+ * Android's notification access, used for three things: dots on chosen app icons, the Now playing
+ * tile, and Dotline's own notification panel. It works only after you allow it in Android's
+ * settings. Notification text is read only while the panel is open and is never kept.
  */
 class DotlineNotifications : NotificationListenerService() {
     private val hub get() = (application as DotlineApp).notifications
@@ -44,8 +44,43 @@ class DotlineNotifications : NotificationListenerService() {
         hub.clear()
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) = refreshDots()
-    override fun onNotificationRemoved(sbn: StatusBarNotification) = refreshDots()
+    override fun onNotificationPosted(sbn: StatusBarNotification) { refreshDots(); refreshPanel() }
+    override fun onNotificationRemoved(sbn: StatusBarNotification) { refreshDots(); refreshPanel() }
+
+    /** Reads what's in the shade for Dotline's panel, only while that panel is open. */
+    fun refreshPanel() {
+        if (!hub.panelOpen) { hub._items.value = emptyList(); return }
+        val list = runCatching { activeNotifications }.getOrNull() ?: return
+        hub._items.value = list
+            .filter { sbn ->
+                val n = sbn.notification
+                sbn.packageName != packageName &&
+                    (n.flags and Notification.FLAG_GROUP_SUMMARY) == 0 &&
+                    // Music and calls have their own places; downloads and the like aren't messages.
+                    (n.flags and Notification.FLAG_ONGOING_EVENT) == 0
+            }
+            .map { sbn ->
+                val e = sbn.notification.extras
+                NotifItem(
+                    key = sbn.key,
+                    packageName = sbn.packageName,
+                    title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+                    text = (e.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: e.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty(),
+                    postTime = sbn.postTime,
+                    open = sbn.notification.contentIntent,
+                    clearable = sbn.isClearable,
+                    autoCancel = (sbn.notification.flags and Notification.FLAG_AUTO_CANCEL) != 0,
+                )
+            }
+            .filter { it.title.isNotBlank() || it.text.isNotBlank() }
+            .sortedByDescending { it.postTime }
+    }
+
+    /** Clears one notification, like swiping it away in the shade. */
+    fun dismiss(key: String) = runCatching { cancelNotification(key) }
+
+    /** Clears everything that can be cleared, like "Clear all" in the shade. */
+    fun dismissAll() = runCatching { cancelAllNotifications() }
 
     /** Re-reads everything; called when connected and when Dotline's switches change. */
     fun refresh() {
