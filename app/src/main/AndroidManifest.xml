@@ -22,6 +22,12 @@
 
     <!-- Lets LauncherApps list every launchable app (package-visibility rules, Android 11+). -->
     <queries>
+        <!-- Icon packs (the common format launchers read), for Settings → Look → Icons. -->
+        <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+        <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <intent><action android:name="com.teslacoilsw.launcher.THEME" /></intent>
+        <intent><action android:name="com.gau.go.launcherex.theme" /></intent>
+        <intent><action android:name="app.lawnchair.icons.THEMED_ICON" /></intent>
         <!-- Home screens, so screen time doesn't count time spent on any launcher. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

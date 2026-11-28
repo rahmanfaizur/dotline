@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline
 
+import dev.rahmanfaizur.dotline.ui.LocalIconPack
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.rememberUpdatedState
@@ -202,8 +203,10 @@ class MainActivity : ComponentActivity() {
             val settings by app.settings.settings.collectAsStateWithLifecycle(LauncherSettings())
             val powerSaveFlow = remember(app) { app.system.powerSave() }
             val calm by powerSaveFlow.collectAsStateWithLifecycle(false)
+            val iconPack by app.icons.currentPack.collectAsStateWithLifecycle()
             CompositionLocalProvider(
                 LocalCalm provides calm,
+                LocalIconPack provides iconPack,
                 LocalIconLoader provides app.icons,
                 LocalAccent provides Dot.accent(settings.accent),
                 LocalTextFont provides settings.textFont,
@@ -762,6 +765,8 @@ private fun Launcher(
                     setDrawerBackground = { bg -> app.appScope.launch { store.setDrawerBackground(bg) } },
                     setTextTone = { t -> app.appScope.launch { store.setTextTone(t) } },
                     setTextFont = { f -> app.appScope.launch { store.setTextFont(f) } },
+                    setIconPack = { p -> app.appScope.launch { store.setIconPack(p) } },
+                    iconPacks = { app.icons.packs.installed() },
                     useOnLockScreen = {
                         lockNote = "Getting it ready…"
                         app.appScope.launch {

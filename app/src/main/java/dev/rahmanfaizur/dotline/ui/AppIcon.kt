@@ -35,6 +35,9 @@ val LocalIconTint = staticCompositionLocalOf { 0 }
 /** Packages whose icons show a notification dot right now (empty unless the user turned dots on). */
 val LocalDots = compositionLocalOf<Set<String>> { emptySet() }
 
+/** The icon pack in use (Settings → Look → Icons), so icons redraw when it changes. */
+val LocalIconPack = staticCompositionLocalOf<String?> { null }
+
 /** Packages Focus mode is slowing down right now: their icons fade (empty while Focus is off). */
 val LocalPaused = compositionLocalOf<Set<String>> { emptySet() }
 
@@ -44,7 +47,8 @@ fun AppIcon(app: AppEntry, size: Dp, modifier: Modifier = Modifier, shape: Shape
     val loader = LocalIconLoader.current
     val px = with(LocalDensity.current) { size.roundToPx() }
     val tint = LocalIconTint.current
-    val bitmap by produceState(loader.peek(app, px, tint), app.key, px, tint) {
+    val pack = LocalIconPack.current
+    val bitmap by produceState(loader.peek(app, px, tint), app.key, px, tint, pack) {
         value = loader.load(app, px, tint)
     }
     val dot = app.component.packageName in LocalDots.current

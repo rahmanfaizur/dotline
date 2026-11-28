@@ -83,6 +83,8 @@ data class LauncherSettings(
     /** Search also answers sums and offers phone settings. */
     val smartSearch: Boolean = true,
     val iconStyle: IconStyle = IconStyle.Original,
+    /** Installed icon pack to draw app icons with (package name), or null for the apps' own. */
+    val iconPack: String? = null,
     val clockStyle: ClockStyle = ClockStyle.Big,
     /** How many app tiles home shows: 4, 6 or 8. */
     val homeApps: Int = 4,
@@ -160,6 +162,7 @@ class SettingsStore(context: Context) {
     suspend fun setCompact(on: Boolean) = store.edit { it[COMPACT] = on }
     suspend fun setClockStyle(style: ClockStyle) = store.edit { it[CLOCK_STYLE] = style.name }
     suspend fun setIconStyle(style: IconStyle) = store.edit { it[ICON_STYLE] = style.name }
+    suspend fun setIconPack(pkg: String?) = store.edit { if (pkg == null) it.remove(ICON_PACK) else it[ICON_PACK] = pkg }
     suspend fun setSmartSearch(on: Boolean) = store.edit { it[SMART_SEARCH] = on }
     suspend fun setSwipeDownNotifications(on: Boolean) = store.edit { it[SWIPE_DOWN] = on }
     suspend fun setDoubleTapLock(on: Boolean) = store.edit { it[DOUBLE_TAP_LOCK] = on }
@@ -213,6 +216,7 @@ class SettingsStore(context: Context) {
         folders = dev.rahmanfaizur.dotline.domain.Folder.decode(this[FOLDERS]),
         clockStyle = this[CLOCK_STYLE]?.let { runCatching { ClockStyle.valueOf(it) }.getOrNull() } ?: ClockStyle.Big,
         iconStyle = this[ICON_STYLE]?.let { runCatching { IconStyle.valueOf(it) }.getOrNull() } ?: IconStyle.Original,
+        iconPack = this[ICON_PACK],
         textTone = this[TEXT_TONE]?.let { runCatching { TextTone.valueOf(it) }.getOrNull() } ?: TextTone.Auto,
         textFont = this[TEXT_FONT]?.let { runCatching { TextFont.valueOf(it) }.getOrNull() } ?: TextFont.Default,
     )
@@ -281,6 +285,7 @@ class SettingsStore(context: Context) {
         val DOUBLE_TAP_LOCK = booleanPreferencesKey("double_tap_lock")
         val SMART_SEARCH = booleanPreferencesKey("smart_search")
         val ICON_STYLE = stringPreferencesKey("icon_style")
+        val ICON_PACK = stringPreferencesKey("icon_pack")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val HOME_APPS = intPreferencesKey("home_apps")
         val COMPACT = booleanPreferencesKey("compact")
@@ -294,7 +299,7 @@ class SettingsStore(context: Context) {
         val INT_KEYS = listOf(ACCENT, HOME_APPS)
         val STRING_KEYS = listOf(
             FAVORITES, DOCK, QUICK, ICON_SHAPE, CLOCK, WALLPAPER, TILE_STYLE, DRAWER_BG, TEXT_TONE, TEXT_FONT,
-            PLAYER_STYLE, HOME_ORDER, ICON_STYLE, CLOCK_STYLE, FOLDERS,
+            PLAYER_STYLE, HOME_ORDER, ICON_STYLE, ICON_PACK, CLOCK_STYLE, FOLDERS,
         )
         val SET_KEYS = listOf(HIDDEN, DOT_APPS, FOCUS_APPS)
     }

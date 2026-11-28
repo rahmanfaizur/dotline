@@ -90,6 +90,10 @@ class DotlineApp : Application() {
         features = Features(this)
         audio = AudioOutput(this)
         playerCard = PlayerCard(this)
+        // Icons follow the chosen icon pack (read once per change).
+        appScope.launch {
+            settings.settings.map { it.iconPack }.distinctUntilChanged().collect { icons.usePack(it) }
+        }
         // The listener only works while Dots or Now playing is switched on.
         appScope.launch {
             settings.settings.map { it.notificationDots || it.nowPlaying }.distinctUntilChanged().collect { on ->

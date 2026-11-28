@@ -1,5 +1,7 @@
 package dev.rahmanfaizur.dotline.data
 
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -19,6 +21,22 @@ class IconLoader(context: Context) {
 
     private val densityDpi = context.resources.displayMetrics.densityDpi
 
+    /** Icon packs (Settings → Look → Icons). */
+    val packs = IconPacks(context)
+    @Volatile private var pack: IconPacks.Loaded? = null
+    private val _pack = MutableStateFlow<String?>(null)
+    /** The pack in use once it's fully read (null = the apps' own icons). Icons redraw when it changes. */
+    val currentPack: StateFlow<String?> = _pack
+
+    /** Switches to [packageName]'s icons (null = none), reading the pack first so icons never mix. */
+    suspend fun usePack(packageName: String?) {
+        if (packageName == _pack.value && (packageName == null || pack != null)) return
+        val loaded = withContext(Dispatchers.IO) { packageName?.let { packs.load(it) } }
+        pack = loaded
+        cache.evictAll()
+        _pack.value = loaded?.packageName
+    }
+
     /** Tests turn this off to check the Android 12 way of making one-colour icons. */
     internal var useSystemMono = true
 
@@ -27,7 +45,7 @@ class IconLoader(context: Context) {
     }
 
     /** [tint] = 0 for the app's own colours, otherwise its simple one-colour icon in that colour. */
-    private fun cacheKey(app: AppEntry, sizePx: Int, tint: Int) = "${app.key}@$sizePx#$tint"
+    private fun cacheKey(app: AppEntry, sizePx: Int, tint: Int) = "${app.key}@$sizePx#$tint/${_pack.value}"
 
     /** Already-rendered icon, if any (lets the first frame show icons without flicker). */
     fun peek(app: AppEntry, sizePx: Int, tint: Int = 0): Bitmap? = cache.get(cacheKey(app, sizePx, tint))
@@ -40,9 +58,16 @@ class IconLoader(context: Context) {
     }
 
     private fun render(app: AppEntry, size: Int, tint: Int): Bitmap {
-        val drawable = app.info.getIcon(densityDpi)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        // An icon pack draws the app's colours its own way; dot styles still use the app's own logo.
+        if (tint == 0) pack?.icon(app.component, densityDpi)?.let { icon ->
+            canvas.drawColor(0xFF1C1C1C.toInt())
+            icon.setBounds(0, 0, size, size)
+            icon.draw(canvas)
+            return bitmap
+        }
+        val drawable = app.info.getIcon(densityDpi)
 
         // Dot-style: the app's own one-colour icon (Android 13+), drawn in the chosen colour on dark.
         val mono = if (tint != 0 && useSystemMono && Build.VERSION.SDK_INT >= 33 && drawable is AdaptiveIconDrawable) drawable.monochrome else null

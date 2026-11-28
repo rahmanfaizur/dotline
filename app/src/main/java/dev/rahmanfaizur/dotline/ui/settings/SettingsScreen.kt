@@ -104,6 +104,9 @@ class SettingsActions(
     val setDrawerBackground: (DrawerBackground) -> Unit,
     val setTextTone: (TextTone) -> Unit,
     val setTextFont: (TextFont) -> Unit,
+    val setIconPack: (String?) -> Unit = {},
+    /** Installed icon packs (read when the Icons tab opens). */
+    val iconPacks: () -> List<dev.rahmanfaizur.dotline.data.IconPack> = { emptyList() },
     /** Puts the lock-screen version of the chosen wallpaper on the lock screen. */
     val useOnLockScreen: () -> Unit,
     val openNightClock: () -> Unit,
@@ -839,6 +842,16 @@ private fun LookSection(
                     if (settings.iconStyle != dev.rahmanfaizur.dotline.data.IconStyle.Original) {
                         Hint("Uses each app's simple one-colour icon (Android 13 and newer). Apps without one keep their own icon.")
                     }
+                    Caption("Icon pack")
+                    val packs = remember { actions.iconPacks() }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip("Apps' own", settings.iconPack == null, accent, tag = "iconPack:none") { actions.setIconPack(null) }
+                        packs.forEach { p -> Chip(p.label, settings.iconPack == p.packageName, accent, tag = "iconPack:${p.packageName}") { actions.setIconPack(p.packageName) } }
+                    }
+                    Hint(
+                        if (packs.isEmpty()) "Install any icon pack (most from the Play Store work) and it shows up here."
+                        else "Packs draw the app-colour icons; the dot styles above still use each app's own logo.",
+                    )
                     Caption("Icon shape")
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ShapeOption("Round", CircleShape, settings.iconShape == IconShape.Round, accent) {
