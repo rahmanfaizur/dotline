@@ -1,5 +1,6 @@
 package dev.rahmanfaizur.dotline
 
+import dev.rahmanfaizur.dotline.system.LockService
 import dev.rahmanfaizur.dotline.ui.theme.LocalCalm
 import dev.rahmanfaizur.dotline.ui.menu.TileMenuSpec
 import dev.rahmanfaizur.dotline.ui.menu.TileMenu
@@ -473,6 +474,8 @@ private fun Launcher(
                     onOpenSettings = { settingsOpen = true },
                     onTile = { app.shortcuts.open(it) },
                     onSwipeDown = if (settings.swipeDownNotifications) ({ StatusBar.expandNotifications(context) }) else null,
+                    // Locks through Dotline's accessibility switch; if that's off, opens where to turn it on.
+                    onDoubleTap = if (settings.doubleTapLock) ({ if (!LockService.lock()) LockService.openSettings(context) }) else null,
                     clockStyle = settings.clockStyle,
                     homeApps = settings.homeApps,
                     folders = FolderActions(
@@ -741,6 +744,11 @@ private fun Launcher(
                     setSpotifyOnly = { only -> app.appScope.launch { store.setSpotifyOnly(only) } },
                     setPhoneWallpaper = { on -> app.appScope.launch { store.setPhoneWallpaper(on) } },
                     setSwipeDownNotifications = { on -> app.appScope.launch { store.setSwipeDownNotifications(on) } },
+                    setDoubleTapLock = { on ->
+                        app.appScope.launch { store.setDoubleTapLock(on) }
+                        if (on && !LockService.running) LockService.openSettings(context)
+                    },
+                    openLockSettings = { LockService.openSettings(context) },
                     setSmartSearch = { on -> app.appScope.launch { store.setSmartSearch(on) } },
                     setIconStyle = { st -> app.appScope.launch { store.setIconStyle(st) } },
                     setClockStyle = { st -> app.appScope.launch { store.setClockStyle(st) } },

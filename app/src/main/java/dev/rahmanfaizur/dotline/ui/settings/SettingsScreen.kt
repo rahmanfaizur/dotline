@@ -119,6 +119,8 @@ class SettingsActions(
     val openSpotifyNotifications: () -> Unit = {},
     val setPhoneWallpaper: (Boolean) -> Unit = {},
     val setSwipeDownNotifications: (Boolean) -> Unit = {},
+    val setDoubleTapLock: (Boolean) -> Unit = {},
+    val openLockSettings: () -> Unit = {},
     val setSmartSearch: (Boolean) -> Unit = {},
     val setIconStyle: (dev.rahmanfaizur.dotline.data.IconStyle) -> Unit = {},
     val setClockStyle: (dev.rahmanfaizur.dotline.data.ClockStyle) -> Unit = {},
@@ -262,6 +264,14 @@ fun SettingsScreen(
                     Section("Gestures") {
                         SwitchRow("Swipe down on home for notifications", settings.swipeDownNotifications, accent, "toggle:swipeDown") {
                             actions.setSwipeDownNotifications(!settings.swipeDownNotifications)
+                        }
+                        SwitchRow("Double-tap empty space to lock the phone", settings.doubleTapLock, accent, "toggle:doubleTapLock") {
+                            actions.setDoubleTapLock(!settings.doubleTapLock)
+                        }
+                        if (settings.doubleTapLock && !dev.rahmanfaizur.dotline.system.LockService.running) {
+                            SettingRow("Android needs you to switch on \"Dotline double-tap to lock\" in Accessibility. It can't read your screen; it only locks.") {
+                                Chip("Open", selected = true, accent = accent, tag = "openLockSettings", onClick = actions.openLockSettings)
+                            }
                         }
                     }
                     Section("Search") {

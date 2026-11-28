@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dotline</string>
+    <string name="lock_service_label">Dotline double-tap to lock</string>
+    <string name="lock_service_description">Lets you double-tap empty space on Dotline\'s home screen to lock your phone. It can\'t see or read anything on your screen; locking is all it does.</string>
 </resources>

@@ -143,6 +143,8 @@ fun HomeScreen(
     onSwapApps: (AppSlot, AppSlot) -> Unit = { _, _ -> },
     /** Swipe down on home; null when switched off in Settings. */
     onSwipeDown: (() -> Unit)? = null,
+    /** Double-tap empty space (Settings → Home screen → Double-tap to lock); null when off. */
+    onDoubleTap: (() -> Unit)? = null,
     clockStyle: ClockStyle = ClockStyle.Big,
     homeApps: Int = 4,
     compact: Boolean = false,
@@ -241,7 +243,12 @@ fun HomeScreen(
                     },
                 )
             }
-            .pointerInput(editing) { if (!editing) detectTapGestures(onLongPress = { onEditChange(true) }) }
+            .pointerInput(editing, onDoubleTap) {
+                if (!editing) detectTapGestures(
+                    onLongPress = { onEditChange(true) },
+                    onDoubleTap = onDoubleTap?.let { f -> { _ -> f() } },
+                )
+            }
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
